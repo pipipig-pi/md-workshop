@@ -1,0 +1,24 @@
+; ref.em_steep.mdp -- 能量最小化（最陡下降法）
+; 在位置限制下优化初始结构，去除原子间不合理碰撞-- Amber力场
+;
+define                  = -DPOSRES      ; 启用位置限制，锁定溶质重原子，只让溶剂和侧链初步优化
+integrator              = steep         ; 最陡下降法，稳健可靠
+emtol                   = 500.0        ; 最大容忍力，单位 kJ/(mol·nm)，当最大力小于此值即收敛
+nsteps                  = 5000          ; 最大步数（通常不会用完）
+emstep                  = 0.01          ; 初始步长(nm)，保守步长保证稳定下降
+;
+; 截断设置（现代标准：1.2 nm + 力开关）
+cutoff-scheme           = Verlet
+nstlist                 = 10
+rlist                   = 1.2
+vdwtype                 = Cut-off
+vdw-modifier            = Force-switch  ; 在 rvdw_switch ~ rvdw 之间平滑切换范德华力，改善能量守恒
+rvdw_switch             = 1.0
+rvdw                    = 1.2
+coulombtype             = PME           ; 长程静电用 PME 处理
+rcoulomb                = 1.2
+;
+constraints             = h-bonds       ; 仅约束含氢的键长，用 LINCS 算法
+constraint_algorithm    = LINCS
+;
+pbc                     = xyz           ; 三维周期性边界条件

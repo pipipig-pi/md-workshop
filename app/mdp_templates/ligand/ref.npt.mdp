@@ -1,0 +1,49 @@
+; ref.npt.mdp -- NPT 预平衡（无位置限制）
+; 在目标压力下调整盒子密度，让蛋白侧链和配体完全自由弛豫-- Amber力场
+; 这一阶段的轨迹一般不用于分析
+;
+define                  =                       ; 空，不启用任何限制，体系完全自由
+integrator              = md
+dt                      = 0.002
+nsteps                  = 250000                ; 500 ps
+;
+nstxout-compressed      = 5000
+nstxout                 = 0
+nstvout                 = 0
+nstfout                 = 0
+nstenergy               = 1000
+nstlog                  = 1000
+nstcalcenergy           = 100
+;
+cutoff-scheme           = Verlet
+nstlist                 = 20
+rlist                   = 1.2
+vdwtype                 = Cut-off
+vdw-modifier            = Force-switch
+rvdw_switch             = 1.0
+rvdw                    = 1.2
+coulombtype             = PME
+rcoulomb                = 1.2
+;
+; 温度耦合（更稳健的长时间常数）
+tcoupl                  = v-rescale
+tc-grps                 = Protein Non-Protein
+tau_t                   = 1.0   1.0             ; 1.0 ps，NPT 常用，避免温度波动干扰压力调节
+ref_t                   = 310   310
+;
+; 压力耦合（C-rescale，预平衡阶段的稳健选择）
+pcoupl                  = C-rescale             ; 基于 Berendsen 改进的压浴，无系综噪声，适合预平衡
+pcoupltype              = isotropic             ; 各向同性调压（盒子各方向同比例缩放）
+tau_p                   = 5.0                   ; 压力弛豫时间常数，5 ps 非常平稳
+compressibility         = 4.5e-5                ; 水的等温压缩系数（bar^-1）
+ref_p                   = 1.0                   ; 目标压力 1 bar
+;
+constraints             = h-bonds
+constraint_algorithm    = LINCS
+continuation            = yes                   ; 续接 NVT 的末状态（需要 -t nvt.cpt）
+;
+nstcomm                 = 100
+comm-mode               = linear
+comm-grps               = Protein Non-Protein
+;
+gen_vel                 = no                    ; 不重新生成速度，沿用 checkpioint 文件中的速度

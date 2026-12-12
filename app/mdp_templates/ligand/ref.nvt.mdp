@@ -1,0 +1,51 @@
+; ref.nvt.mdp -- NVT 预平衡（启用位置限制）
+; 在固定体积下将体系升至目标温度，让溶剂初步适应蛋白表面-- Amber力场
+; 此时骨架被较强制住，侧链和配体可微调
+;
+define                  = -DPOSRES              ; 启用位置限制（Amber 风格统一限制，力常数通常 1000 kJ/mol/nm²）
+integrator              = md                    ; 蛙跳式积分
+dt                      = 0.002                 ; 2 fs 步长，氢键被约束下安全
+nsteps                  = 100000                ; 200 ps（对溶剂弛豫已足够）
+;
+; 输出控制
+nstxout-compressed      = 5000                  ; 每 10 ps 保存一帧压缩轨迹（.xtc）
+nstxout                 = 0                     ; 不输出全精度坐标（节省空间）
+nstvout                 = 0                     ; 不输出速度
+nstfout                 = 0                     ; 不输出力
+nstenergy               = 1000                  ; 每 2 ps 记录能量
+nstlog                  = 1000                  ; 每 2 ps 更新日志
+nstcalcenergy           = 100                   ; 每 100 步计算能量（用于判断状态）
+;
+; 截断方案（与最小化一致）
+cutoff-scheme           = Verlet
+nstlist                 = 20                    ; 每 20 步更新邻接列表（稳健）
+rlist                   = 1.2
+vdwtype                 = Cut-off
+vdw-modifier            = Force-switch
+rvdw_switch             = 1.0
+rvdw                    = 1.2
+coulombtype             = PME
+rcoulomb                = 1.2
+;
+; 温度耦合（v-rescale，分两组控温）
+tcoupl                  = v-rescale
+tc-grps                 = Protein Non-Protein   ; 蛋白一组，其余（配体+水+离子）一组，Amber 拓扑自带的分组
+tau_t                   = 0.5   0.5             ; 时间常数 0.5 ps，NVT 升温阶段稍紧一些，防止温度过冲
+ref_t                   = 310   310             ; 目标温度 310 K
+;
+pcoupl                  = no                    ; 关闭压力耦合 → 模拟在 NVT 系综下运行
+pbc                     = xyz
+DispCorr                = EnerPres              ; 对能量和压力进行长程色散校正
+;
+; 键约束
+constraints             = h-bonds
+constraint_algorithm    = LINCS
+;
+; 质心去除（防止溶质和溶剂整体漂移）
+nstcomm                 = 100                   ; 每 100 步执行一次
+comm-mode               = linear                ; 线性移除质心平动
+comm-grps               = Protein Non-Protein   ; 分组去除质心运动
+;
+gen_vel                 = yes                   ; 根据 gen_temp 生成初速度
+gen_temp                = 310
+gen_seed                = -1                    ; 随机种子，-1 表示使用系统熵源

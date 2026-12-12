@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PROJECT}} · GROMACS 分析报告</title>
+<style>
+  :root { color: #172b39; background: #f1f4f6; font: 15px/1.55 "Microsoft YaHei UI", system-ui, sans-serif }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body { margin: 0 }
+  header { padding: 28px max(4vw, 16px) 24px; background: #102839; color: white }
+  header div, p { margin: 0 }
+  header div { color: #abcfdb }
+  h1 { margin: 5px 0 0; font-size: clamp(24px, 3.5vw, 40px); overflow-wrap: anywhere }
+  h2 { margin: 0; font-size: 21px }
+  main { max-width: 1260px; width: 94%; margin: 22px auto 42px }
+  section { padding: clamp(12px, 2vw, 24px); margin-bottom: 16px; background: #fff; border: 1px solid #ccd7dd; border-radius: 9px }
+  nav, .actions, .chart-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px }
+  .actions { justify-content: space-between; margin-top: 14px }
+  button, a { font: inherit }
+  button { padding: 5px 11px; border: 1px solid #bdcbd5; border-radius: 5px; background: #fff; color: #174052; cursor: pointer }
+  button[aria-pressed="true"] { background: #155669; border-color: #155669; color: #fff }
+  button:disabled { cursor: default; color: #657784 }
+  a { color: #145969; text-underline-offset: 0.15em }
+  input { accent-color: #155669 }
+  details { margin: 12px 0; border-block: 1px solid #dee6eb; padding: 8px 0 }
+  summary { color: #174052; font-weight: 650; cursor: pointer }
+  #guide p { margin: 5px 0 5px 18px; max-width: 80ch }
+  #metric-choices { display: flex; flex-wrap: wrap; gap: 5px 16px; margin: 12px 0 }
+  #metric-choices label { display: inline-flex; gap: 4px; align-items: center }
+  .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  .chart { margin: 0; padding: 12px; border: 1px solid #d8e0e6; border-radius: 7px; min-width: 0 }
+  figcaption { display: flex; gap: 8px; align-items: baseline; margin-bottom: 2px }
+  .panel-label { font-size: 17px; font-weight: 750; min-width: 1ch }
+  canvas { width: 100%; height: auto; display: block }
+  .chart-note, .chart-actions span { color: #475d69 }
+  .chart-note { font-size: 13px; margin: 0 0 6px }
+  .chart-actions { font-size: 13px }
+  .chart-actions span { margin-right: auto }
+  .chart-actions button { padding: 2px 8px }
+  #selected, #files { margin-top: 6px }
+  .credits-row { position: relative; margin-top: 10px }
+  .credits { margin: 0; padding: 0; border: 0 }
+  .credits summary { width: fit-content; line-height: 36px }
+  .credits-copy { max-width: 76ch }
+  #support-open { position: absolute; inset: 0 auto auto 8.8em; font-style: italic }
+  @media (max-width: 315px) {
+    #support-open { position: static; margin-top: 4px }
+  }
+  .support-dialog h2, .support-dialog p { font-style: italic }
+  .credits summary, .credits a { color: #c7e4ee }
+  .credits p { margin: 6px 0 }
+  .credits ul { margin: 5px 0 0; padding-inline-start: 20px }
+  .support-dialog { border: 1px solid #ccd7dd; border-radius: 12px; padding: clamp(12px, 4vw, 24px);
+    width: min(92vw, 550px); max-height: 90vh; color: inherit; overflow: auto }
+  .support-dialog::backdrop { background: rgb(16 40 57 / .62) }
+  .support-dialog .actions { margin: 0; gap: 8px }
+  .support-dialog p { margin: 10px 0 }
+  .support-dialog img { display: block; max-width: min(100%, 280px); width: auto; max-height: min(49vh, 380px);
+    height: auto; margin: 6px auto 0; object-fit: contain }
+  #issues:empty { display: none }
+  @media (max-width: 720px) { .chart-grid { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<header>
+  <div>GROMACS 动力学工坊 · 分析报告</div>
+  <h1>{{PROJECT}}</h1>
+  <div class="credits-row">
+  <details class="credits">
+    <summary>工具与脚本致谢</summary>
+    <div class="credits-copy"><p>感谢以下作者和开发团队为分子模拟、拓扑生成和轨迹分析提供工具。</p>
+    <ul>
+      <li><a href="http://sobereva.com/soft/Sobtop/">Sobtop</a> · 卢天（Tian Lu）</li>
+      <li><a href="https://github.com/Jerkwin/gmxtools/blob/master/gmx_mmpbsa/gmx_mmpbsa.bsh">Windows MM/PBSA 原始脚本</a> · Jicun Li</li>
+      <li><a href="https://github.com/CharlesHahn/DuIvy/blob/master/sources/xpm_show/xpm2png.py">FEL 参考 xpm2png.py</a> · Charlie（CharlesHahn）</li>
+      <li><a href="https://github.com/gromacs/gromacs/blob/main/README">GROMACS</a>、<a href="https://apbs.readthedocs.io/en/stable/supporting.html">APBS</a> · 开发团队</li>
+    </ul></div>
+  </details>
+  <button type="button" id="support-open" aria-haspopup="dialog" aria-controls="support-dialog">☕ 请开发者喝杯咖啡</button>
+  </div>
+</header>
+<main>
+  <section id="report-charts">
+    <nav id="metrics" aria-label="分析分组"></nav>
+    <div id="metric-content">
+    <div class="actions"><h2 id="group-title"></h2><button type="button" id="group-save">导出所选组合图 PNG</button></div>
+    <details id="guide-details"><summary>分析说明与读图方法</summary><div id="guide"></div></details>
+    <div id="metric-choices" role="group" aria-label="显示的图表"></div>
+    <p id="no-charts" hidden>当前分组没有选中的图表。</p>
+    <div id="chart-grid" class="chart-grid"></div>
+    </div>
+    <p id="empty-report" hidden>本次分析没有可绘制的轨迹或体系数据。</p>
+  </section>
+  <section>
+    <h2>本次分析与输出文件</h2>
+    <p id="selected"></p>
+    <p id="trajectory-window" hidden></p>
+    <p id="index-note" hidden></p>
+    <details id="custom-commands" hidden><summary>自定义分析命令与交互输入</summary><pre style="white-space: pre-wrap"></pre></details>
+    <nav id="files" aria-label="分析输出文件"></nav>
+    <ul id="issues"></ul>
+  </section>
+</main>
+<dialog id="support-dialog" class="support-dialog" aria-labelledby="support-title">
+  <form method="dialog" class="actions">
+    <h2 id="support-title">☕ 请开发者喝杯咖啡</h2>
+    <button type="submit" autofocus>关闭</button>
+  </form>
+  <p>本软件永久免费开源，不打赏也可放心使用全部功能。如果它帮你节省了跑模拟的时间，欢迎扫码请 PPG 喝杯咖啡，你的支持是持续更新的动力。</p>
+  <img src="data:image/jpeg;base64,{{SUPPORT_IMAGE}}" alt="PPG 微信收款二维码">
+</dialog>
+<script type="application/json" id="report-data"><!--DATA--></script>
+<script>
+<!--SCRIPT-->
+</script>
+</body>
+</html>

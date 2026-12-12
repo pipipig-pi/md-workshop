@@ -1,0 +1,24 @@
+; ref.em_cg.mdp -- 能量最小化（共轭梯度法）
+; 使用最速下降的末态继续最小化。此阶段使用柔性水，不启用位置限制和键长约束。
+;
+define                  = -DFLEXIBLE    ; 使用水模型拓扑的柔性分支
+integrator              = cg            ; 共轭梯度法
+emtol                   = 100.0         ; 最大容忍力 kJ/(mol·nm)，当最大力小于此值即收敛
+nsteps                  = 5000          ; 最大步数（通常不会用完）
+;
+; 截断设置（现代标准：1.2 nm + 力开关）
+cutoff-scheme           = Verlet
+nstlist                 = 10
+rlist                   = 1.2
+vdwtype                 = Cut-off
+vdw-modifier            = Force-switch  ; 平滑切换范德华力，改善能量守恒
+rvdw_switch             = 1.0
+rvdw                    = 1.2
+coulombtype             = PME           ; 长程静电用 PME 处理
+rcoulomb                = 1.2
+;
+constraints             = none          ; 共轭梯度阶段不额外启用键长约束
+constraint_algorithm    = LINCS
+lincs-order             = 8             ; LINCS 约束矩阵展开阶数
+;
+pbc                     = xyz           ; 三维周期性边界条件
