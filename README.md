@@ -4,6 +4,7 @@
 
 [使用手册](GROMACS%20%E5%8A%A8%E5%8A%9B%E5%AD%A6%E5%B7%A5%E5%9D%8A%20v1.0%20%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.docx) · [详细功能与参数说明](app/README.md)
 
+Windows 用户请到 Releases → Assets 下载 Windows ZIP，解压后双击 md-workshop.exe
 ## 支持的体系
 
 | 体系 | 支持的结构输入 |
